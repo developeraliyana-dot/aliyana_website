@@ -1,0 +1,202 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model AdminUser {
+  id           Int       @id @default(autoincrement())
+  email        String    @unique @db.VarChar(255)
+  passwordHash String    @db.VarChar(255)
+  name         String    @db.VarChar(120)
+  role         AdminRole @default(EDITOR)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@map("admin_users")
+}
+
+enum AdminRole {
+  ADMIN
+  EDITOR
+}
+
+model Room {
+  id            Int         @id @default(autoincrement())
+  slug          String      @unique @db.VarChar(120)
+  nameId        String      @db.VarChar(160)
+  nameEn        String      @db.VarChar(160)
+  shortDescId   String      @db.VarChar(280)
+  shortDescEn   String      @db.VarChar(280)
+  descriptionId String      @db.Text
+  descriptionEn String      @db.Text
+  sizeM2        Int
+  maxOccupancy  Int
+  bedConfig     String      @db.VarChar(60)
+  priceFrom     Int
+  bookingUrl    String      @db.VarChar(500)
+  isPublished   Boolean     @default(true)
+  sortOrder     Int         @default(0)
+  amenities     Json
+  images        RoomImage[]
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([isPublished, sortOrder])
+  @@map("rooms")
+}
+
+model RoomImage {
+  id        Int    @id @default(autoincrement())
+  roomId    Int
+  url       String @db.VarChar(500)
+  alt       String @db.VarChar(200)
+  sortOrder Int    @default(0)
+  room      Room   @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@index([roomId])
+  @@map("room_images")
+}
+
+model Facility {
+  id            Int              @id @default(autoincrement())
+  slug          String           @unique @db.VarChar(120)
+  nameId        String           @db.VarChar(160)
+  nameEn        String           @db.VarChar(160)
+  descriptionId String           @db.Text
+  descriptionEn String           @db.Text
+  category      FacilityCategory
+  hours         String?          @db.VarChar(60)
+  imageUrl      String           @db.VarChar(500)
+  iconName      String           @db.VarChar(60)
+  isPublished   Boolean          @default(true)
+  sortOrder     Int              @default(0)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@index([isPublished, sortOrder])
+  @@map("facilities")
+}
+
+enum FacilityCategory {
+  DINING
+  WELLNESS
+  EVENT
+  RECREATION
+}
+
+model Promo {
+  id            Int           @id @default(autoincrement())
+  slug          String        @unique @db.VarChar(120)
+  titleId       String        @db.VarChar(200)
+  titleEn       String        @db.VarChar(200)
+  descriptionId String        @db.Text
+  descriptionEn String        @db.Text
+  validFrom     DateTime
+  validUntil    DateTime
+  discountType  DiscountType?
+  discountValue Int?
+  promoCode     String?       @db.VarChar(40)
+  termsUrl      String?       @db.VarChar(500)
+  imageUrl      String        @db.VarChar(500)
+  isFeatured    Boolean       @default(false)
+  isPublished   Boolean       @default(true)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([isPublished, validUntil])
+  @@map("promos")
+}
+
+enum DiscountType {
+  PERCENT
+  FIXED
+}
+
+model Testimonial {
+  id          Int      @id @default(autoincrement())
+  guestName   String   @db.VarChar(120)
+  origin      String?  @db.VarChar(120)
+  rating      Int
+  quoteId     String   @db.Text
+  quoteEn     String   @db.Text
+  source      String   @db.VarChar(40)
+  date        DateTime
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  @@index([isPublished, date])
+  @@map("testimonials")
+}
+
+model ContactInquiry {
+  id        Int           @id @default(autoincrement())
+  name      String        @db.VarChar(120)
+  email     String        @db.VarChar(160)
+  phone     String        @db.VarChar(40)
+  subject   String        @db.VarChar(200)
+  message   String        @db.Text
+  status    InquiryStatus @default(NEW)
+  ipAddress String?       @db.VarChar(45)
+  userAgent String?       @db.VarChar(255)
+  createdAt DateTime      @default(now())
+
+  @@index([status, createdAt])
+  @@map("contact_inquiries")
+}
+
+enum InquiryStatus {
+  NEW
+  IN_PROGRESS
+  RESOLVED
+  SPAM
+}
+
+model RfpRequest {
+  id          Int       @id @default(autoincrement())
+  companyName String    @db.VarChar(200)
+  contactName String    @db.VarChar(120)
+  email       String    @db.VarChar(160)
+  phone       String    @db.VarChar(40)
+  eventType   EventType
+  eventDate   DateTime
+  guestCount  Int
+  budget      Int?
+  notes       String?   @db.Text
+  status      RfpStatus @default(NEW)
+  createdAt   DateTime  @default(now())
+
+  @@index([status, eventDate])
+  @@map("rfp_requests")
+}
+
+enum EventType {
+  MEETING
+  WEDDING
+  GATHERING
+  OTHER
+}
+
+enum RfpStatus {
+  NEW
+  CONTACTED
+  QUOTED
+  WON
+  LOST
+}
+
+model PageMeta {
+  id            Int      @id @default(autoincrement())
+  pageKey       String   @unique @db.VarChar(80)
+  titleId       String   @db.VarChar(200)
+  titleEn       String   @db.VarChar(200)
+  descriptionId String   @db.VarChar(400)
+  descriptionEn String   @db.VarChar(400)
+  ogImageUrl    String?  @db.VarChar(500)
+  updatedAt     DateTime @updatedAt
+
+  @@map("page_meta")
+}
